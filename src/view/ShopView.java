@@ -127,7 +127,9 @@ public class ShopView extends JFrame implements ActionListener, KeyListener{
 		
 		//Para el write inventory, que se cre
 		//Crea el boton 
-		btnWriteInventory = new JButton("10. Exportar inventario");
+		//cambio 21 el boton se llama 0 exportar inventario
+		btnWriteInventory = new JButton("0. Exportar inventario");
+
 		//Como quedara en el documento escrito
 		btnWriteInventory.setHorizontalAlignment(SwingConstants.LEFT);
 		btnWriteInventory.setFont(new Font("Tahoma", Font.PLAIN, 15));
@@ -148,6 +150,12 @@ public class ShopView extends JFrame implements ActionListener, KeyListener{
 	@Override
 	public void keyPressed(KeyEvent e) {
 		// TODO Auto-generated method stub
+		
+		//la tecla 0 es expotar inventario
+		if (e.getKeyChar() == '0') {
+			this.writeInventory();
+		}
+		
 		if (e.getKeyChar() == '1') {
 			this.openCashView();	
         }

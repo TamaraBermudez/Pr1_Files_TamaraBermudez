@@ -1,7 +1,9 @@
 package main;
 
+
 import model.Product;
 import dao.DaoImplFile;
+import dao.DaoImplJDBC;
 import model.Sale;
 import model.Amount;
 import model.Client;
@@ -26,8 +28,8 @@ public class Shop {
 //	private Product[] inventory;
 	private ArrayList<Product> inventory;
 	private int numberProducts;
-	
-	private Dao dao;
+		
+	private DaoImplJDBC dao;
 	 
 //	private Sale[] sales;
 	private ArrayList<Sale> sales;
@@ -39,7 +41,7 @@ public class Shop {
 		inventory = new ArrayList<Product>();
 		sales = new ArrayList<Sale>();
 		//este es el punto 3.a que agregue esto en el constructor el import y el private daoImplFile
-		dao = new DaoImplFile();
+		dao = new DaoImplJDBC();
 	}
 	
 	
@@ -225,10 +227,16 @@ public class Shop {
 	//este es el punto 3.b Eliminar FileReader 
 	//cn el metodo dao.getInventory hacemos q devuelva la lista de productos y enseña la lista inventory
 	//cn esto hacemos lo q pide el profe de daoImplFile a getInventory shop solo pide el inventario
+	//eso ya no ahora:
+	//ahora el inventario sale de la tabla inventory (conectamos, leemos y desconectamos 
 	public void readInventory() {
+		
+		dao.connect();
 		
 		//Aqui tuve que eliminar toda la logica porq asi lo pedía el ejercicio 
 		inventory = new ArrayList<Product>(dao.getInventory());
+		dao.disconnect();
+
 		// esto para q lo enseñe desde un comienzo
 		this.showInventory();
 		
@@ -474,9 +482,15 @@ public class Shop {
 		}		
 	}
 	
-	//lo que escribi en DaoImplFile.
+	//writeInventory: conectar, escribir (historical_inventory) y desconectar 
 	public boolean writeInventory() {
-	    return dao.writeInventory(inventory);
+		
+		dao.connect();
+		boolean ok = dao.writeInventory(inventory); 
+		
+		dao.disconnect();
+		return ok;
+		
 	}
 	
 
@@ -504,10 +518,30 @@ public class Shop {
 			System.out.println("No se pueden añadir más productos, se ha alcanzado el máximo de " + inventory.size());
 			return;
 		}
+		//el cambio 16 lo insertamos en la tabla inventory q el producto recibe su id 
+		dao.connect();
+		dao.addProduct(product);
+		dao.disconnect();
+		
 		inventory.add(product);
 		numberProducts++;
 	}
 	
+	
+	//nuevo metodo update product 
+	public void updateProduct(Product product) {
+		dao.connect();
+		dao.updateProduct(product);
+		dao.disconnect();
+	}
+	
+	//nuevo metodo delete product q borra de la tabla y de la lista
+	public void deleteProduct(Product product) {
+		dao.connect();
+		dao.deleteProduct(product.getId());
+		dao.disconnect();
+		inventory.remove(product);
+	}
 	
 
 	/**

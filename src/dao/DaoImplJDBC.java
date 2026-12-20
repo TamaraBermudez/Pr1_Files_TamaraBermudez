@@ -6,9 +6,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
+import model.Amount;
 import model.Product;
 import model.Amount;
 import model.Employee;
@@ -194,6 +196,18 @@ public class DaoImplJDBC implements Dao {
 	
 	// Los metodos de el archivo Dao.java
 	//Escribi el getInventory para: 
+	
+	//este metodo comprueba si hay conexion
+	private boolean isConnected() {
+		if (connection == null) {
+			System.out.println("No hay conexion con la base de datos");
+			return false;
+		}
+		return true;
+	}
+	
+	
+	//lee la tabla inventory y devuelve la lista de productos 
 	@Override
 	public List<Product> getInventory() {
 		
@@ -221,11 +235,163 @@ public class DaoImplJDBC implements Dao {
 
 	} 
 	
-	@Override
-	public boolean writeInventory(List<Product> inventory) {
-	    return false;
+	//este metodo comprueba si hay conexion
+	private boolean isConnected() {
+		if (connection == null) {
+			System.out.println("No hay conexion con la base de datos");
+			return false;
+		}
+		return true;
 	}
 	
+	
+	//lee la tabla inventory y devuelve la lista de productos 
+	@Override
+	public List<Product> getInventory() {
+		ArrayList<Product> inventory = new ArrayList<>();
+		if (!isConnected()) {
+			return inventory;
+		}
+
+		String query = "SELECT id, name, wholesalerPrice, available, stock FROM inventory";
+
+		try (PreparedStatement ps = connection.prepareStatement(query);
+				ResultSet rs = ps.executeQuery()) {
+
+			while (rs.next()) {
+				Product product = new Product(
+						rs.getString("name"),
+						new Amount(rs.getDouble("wholesalerPrice")),
+						rs.getBoolean("available"),
+						rs.getInt("stock"));
+				// el id lo ponemos el de la base de datos, no el del contador
+				product.setId(rs.getInt("id"));
+				inventory.add(product);
+			}
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+		return inventory;
+		} 
+	
+	//inserta todo el inventario en historical_inventory 
+	@Override
+	public boolean writeInventory(List<Product> inventory) {
+		if (!isConnected()) {
+			return false;
+		}
+
+		String insert = "INSERT INTO historical_inventory "
+				+ "(id_product, name, wholesalerPrice, available, stock, created_at) "
+				+ "VALUES (?, ?, ?, ?, ?, ?)";
+
+		// la misma fecha para todos los productos de esta exportacion
+		Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+
+		try (PreparedStatement ps = connection.prepareStatement(insert)) {
+			//o se guardan todos o ninguno
+			connection.setAutoCommit(false);
+
+			for (Product product : inventory) {
+				ps.setInt(1, product.getId());
+				ps.setString(2, product.getName());
+				ps.setDouble(3, product.getWholesalerPrice().getValue());
+				ps.setBoolean(4, product.isAvailable());
+				ps.setInt(5, product.getStock());
+				ps.setTimestamp(6, now);
+				ps.executeUpdate();
+			}
+
+			connection.commit();
+			return true;
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+			try {
+				connection.rollback();
+			} catch (SQLException e2) {
+				e2.printStackTrace();
+			}
+			return false;
+
+		} finally {
+			try {
+				connection.setAutoCommit(true);
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+	
+	
+	@Override
+	public void addProduct(Product product) {
+		if (!isConnected()) {
+			return;
+		}
+
+		String query = "INSERT INTO inventory (name, wholesalerPrice, available, stock) VALUES (?, ?, ?, ?)";
+
+		try (PreparedStatement ps = connection.prepareStatement(query, Statement.RETURN_GENERATED_KEYS)) {
+
+			ps.setString(1, product.getName());
+			ps.setDouble(2, product.getWholesalerPrice().getValue());
+			ps.setBoolean(3, product.isAvailable());
+			ps.setInt(4, product.getStock());
+			ps.executeUpdate();
+
+			try (ResultSet keys = ps.getGeneratedKeys()) {
+				if (keys.next()) {
+					product.setId(keys.getInt(1));
+				}
+			}
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	
+	@Override
+	public void updateProduct(Product product) {
+		if (!isConnected()) {
+			return;
+		}
+
+		String query = "UPDATE inventory SET name = ?, wholesalerPrice = ?, available = ?, stock = ? WHERE id = ?";
+
+		try (PreparedStatement ps = connection.prepareStatement(query)) {
+
+			ps.setString(1, product.getName());
+			ps.setDouble(2, product.getWholesalerPrice().getValue());
+			ps.setBoolean(3, product.isAvailable());
+			ps.setInt(4, product.getStock());
+			ps.setInt(5, product.getId());
+			ps.executeUpdate();
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	@Override
+	public void deleteProduct(int productId) {
+		if (!isConnected()) {
+			return;
+		}
+
+		String query = "DELETE FROM inventory WHERE id = ?";
+
+		try (PreparedStatement ps = connection.prepareStatement(query)) {
+
+			ps.setInt(1, productId);
+			ps.executeUpdate();
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+	}
 	
 }
 
