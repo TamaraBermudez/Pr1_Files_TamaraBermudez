@@ -197,43 +197,6 @@ public class DaoImplJDBC implements Dao {
 	// Los metodos de el archivo Dao.java
 	//Escribi el getInventory para: 
 	
-	//este metodo comprueba si hay conexion
-	private boolean isConnected() {
-		if (connection == null) {
-			System.out.println("No hay conexion con la base de datos");
-			return false;
-		}
-		return true;
-	}
-	
-	
-	//lee la tabla inventory y devuelve la lista de productos 
-	@Override
-	public List<Product> getInventory() {
-		
-		ArrayList<Product> inventory = new ArrayList<>();
-		String query = "SELECT * FROM inventory";
-		try(Statement stmt = connection.createStatement(); ResultSet rs = stmt.executeQuery(query)){
-			
-			while(rs.next()) {
-				int id = rs.getInt("id");
-				String name = rs.getString("name");
-				double wholesalerPrice = rs.getDouble("wholesalerPrice");
-				boolean available = rs.getBoolean("available");
-				int stock = rs.getInt("stock");
-				
-				
-				Amount amountWholesaler = new Amount(wholesalerPrice);
-				Product product = new Product(id, name, amountWholesaler, available, stock);
-				inventory.add(product);
-			}
-		}catch (SQLException e) {
-			System.out.println("Error loading from database " + e.getMessage());
-		}
-		
-		return inventory;
-
-	} 
 	
 	//este metodo comprueba si hay conexion
 	private boolean isConnected() {
